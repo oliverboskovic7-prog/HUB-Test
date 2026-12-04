@@ -1422,6 +1422,7 @@ document.addEventListener('DOMContentLoaded', docsInit);
       queryOne(CFG.LAYERS.parcel[0], lat, lon, 'okolité parcely (25 m)', '&distance=25&units=esriSRUnit_Meter').catch(function (e) { L('okolité parcely zlyhali: ' + e.message); return []; })
     ]).then(function (r) {
       var f = r[0], near = r[1].map(function (x) { return x.attributes; });
+      L('okolité parcely: ' + near.length + ' ks → ' + near.map(function (x) { return x.PARCEL_NUMBER_LABEL + ' (súp.: ' + (x.HOUSE_NUMBER == null ? '—' : x.HOUSE_NUMBER) + ', ' + x.DESCRIPTIVE_AREA_OF_PARCEL + ' m²)'; }).join('; '));
       var a = f.length ? f[0].attributes : null;
       function g(k) { return (a[k] == null || a[k] === '') ? '—' : a[k]; }
       function hn(x) { return x.HOUSE_NUMBER == null ? '' : String(x.HOUSE_NUMBER); }
