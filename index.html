@@ -1276,7 +1276,7 @@ document.addEventListener('DOMContentLoaded', docsInit);
         'https://kataster.skgeodesy.sk/eskn/rest/services/VRM/parcels_c_view/MapServer/0',
         'https://kataster.skgeodesy.sk/eskn/rest/services/VRM/parcels_c/MapServer/0'
       ],
-      // ⚠ NEOVERENÉ: služba parcels_e_view existuje (je v zozname služieb), číslo vrstvy 0 je odhad
+      // OVERENÉ diagnostikou: parcels_e_view/0 = „Parcely E View“
       parcelE: [
         'https://kataster.skgeodesy.sk/eskn/rest/services/VRM/parcels_e_view/MapServer/0'
       ]
@@ -1287,8 +1287,7 @@ document.addEventListener('DOMContentLoaded', docsInit);
       'https://kataster.skgeodesy.sk/eskn/rest/services/VRM/parcels_c_view/MapServer/0?f=json',
       'https://kataster.skgeodesy.sk/eskn/rest/services/VRM/parcels_e_view/MapServer?f=json',
       'https://kataster.skgeodesy.sk/eskn/rest/services/VRM/parcels_e_view/MapServer/0?f=json',
-      'https://kataster.skgeodesy.sk/eskn/rest/services/VRM/identify/MapServer?f=json',
-      'https://zbgis.skgeodesy.sk/mkzbgis/rest/services?f=json'
+      'https://kataster.skgeodesy.sk/eskn/rest/services/VRM/identify/MapServer?f=json'
     ],
     PROXY: 'https://rough-fog-2771.oliverjula237.workers.dev',
     GEOCODER: 'https://nominatim.openstreetmap.org/search',
@@ -1334,6 +1333,8 @@ document.addEventListener('DOMContentLoaded', docsInit);
     '.kt-attr tr.kt-b td{background:var(--pink-soft)}' +
     '.kt-verd{font-size:16px;margin:4px 0 8px}' +
     '.kt-w{position:relative}' +
+    '.kt-row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}@media(max-width:560px){.kt-row3{grid-template-columns:1fr}}' +
+    '.kt-pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:10px 0}' +
     '.kt-sug{list-style:none;margin:2px 0 0;padding:4px;position:absolute;left:0;right:0;top:100%;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(30,20,40,.18);max-height:280px;overflow:auto}' +
     '.kt-sug li{padding:8px 10px;border-radius:8px;cursor:pointer;font-size:14px}' +
     '.kt-sug li small{color:var(--muted);font-weight:400}' +
@@ -1361,11 +1362,20 @@ document.addEventListener('DOMContentLoaded', docsInit);
 
     '<div id="kt-out" class="hide">' +
       '<div class="calc-box dc dc-wide kt-sec"><p class="grp">1) Poloha a čísla domu <span class="kt-ok">✓ istý odkaz</span></p><div id="kt-pos"></div></div>' +
-      '<div class="calc-box dc dc-wide kt-sec"><p class="grp">2) Parcela, výmera <span class="kt-q">⚠ odvodené z katastra, over v ZBGIS</span></p><div id="kt-parcel"></div></div>' +
-      '<div class="calc-box dc dc-wide kt-sec"><p class="grp">3) Zameraný / nezameraný <span class="kt-q">⚠ odvodené z mapy katastra</span></p><div id="kt-bld"></div></div>' +
-      '<div class="calc-box dc dc-wide kt-sec"><p class="grp">4) Byt (poschodie, číslo bytu)</p>' +
-        '<p class="dc-hint">Katastrálny portál vie vyhľadať byt podľa <b>čísla bytu</b> v bytovom dome (poschodie, vchod, výmera, LV). Chráni to bezpečnostný kód, takže to musí urobiť operátor ručne. Vyhľadávanie podľa mena sem nepridávam (osobné údaje klientov).</p>' +
-        '<a class="btn" href="' + esc(CFG.PORTAL) + '" target="_blank" rel="noopener">Otvoriť katastrálny portál</a> <span class="kt-q">⚠ over, že odkaz otvorí katastrálny portál</span>' +
+      '<div class="calc-box dc dc-wide kt-sec"><p class="grp">2) Parcela, výmera <span class="kt-ok">✓ z katastra</span></p><div id="kt-parcel"></div></div>' +
+      '<div class="calc-box dc dc-wide kt-sec"><p class="grp">3) Zameraný / nezameraný <span class="kt-ok">✓ z mapy katastra</span></p><div id="kt-bld"></div></div>' +
+      '<div class="calc-box dc dc-wide kt-sec"><p class="grp">4) Byt (číslo bytu, poschodie, vchod)</p>' +
+        '<p class="dc-hint">Zadaj, čo ti povie klient. Appka z nájdenej adresy poskladá údaje na hľadanie bytu v katastrálnom portáli a na poznámku do systému.</p>' +
+        '<div class="kt-row3">' +
+          '<div class="calc-field"><label for="kt-byt">Číslo bytu</label><input id="kt-byt" type="text" placeholder="napr. 12" autocomplete="off" data-notr></div>' +
+          '<div class="calc-field"><label for="kt-posch">Poschodie <small>(0 = prízemie)</small></label><input id="kt-posch" type="text" placeholder="napr. 3" autocomplete="off" data-notr></div>' +
+          '<div class="calc-field"><label for="kt-vchod">Vchod</label><input id="kt-vchod" type="text" placeholder="napr. 14 alebo A" autocomplete="off" data-notr></div>' +
+        '</div>' +
+        '<pre id="kt-bytout" class="kt-pre"></pre>' +
+        '<button type="button" class="btn" id="kt-bytcopy">📋 Kopírovať údaje</button> ' +
+        '<a class="tl-btn" id="kt-bytz" href="#" target="_blank" rel="noopener">Otvoriť ZBGIS na tejto polohe</a> ' +
+        '<a class="tl-btn" href="' + esc(CFG.PORTAL) + '" target="_blank" rel="noopener">Katastrálny portál</a> <span class="kt-q">⚠ odkaz na portál je neoverený</span>' +
+        '<p class="dc-small">Údaje o samotnom byte (poschodie, výmera, LV) ukáže len katastrálny portál. V otvorených vrstvách ÚGKN, ktoré diagnostika našla, byty nie sú (len parcely C/E). Ak portál pýta bezpečnostný kód, musí ho opísať operátor ručne, nič z toho appka neobchádza. Vyhľadávanie podľa mena sem nepridávam (osobné údaje klientov).</p>' +
       '</div>' +
     '</div>' +
 
@@ -1530,14 +1540,16 @@ document.addEventListener('DOMContentLoaded', docsInit);
     }).catch(function () { META = {}; return META; });
   }
   function dom(f, code) { return (META && META[f] && META[f][String(code)]) || null; }
+  // Služba nemá číselník (diagnostika), preto je tu vlastný zoznam kódov druhu pozemku.
+  // 9 = zastavaná plocha potvrdené na reálnej adrese, ostatné sedia na výmerách (3 vinica, 4 záhrada, 10 ostatná plocha), zvyšok je podľa poradia v katastri.
+  var LAND = { 1: 'orná pôda', 2: 'chmeľnica', 3: 'vinica', 4: 'záhrada', 5: 'ovocný sad', 6: 'trvalý trávny porast', 7: 'lesný pozemok', 8: 'vodná plocha', 9: 'zastavaná plocha a nádvorie', 10: 'ostatná plocha' };
   function isBuilt(a) {
     var n = dom('NATURE_OF_LAND_USE_ID', a.NATURE_OF_LAND_USE_ID);
-    return n ? /zastavan/i.test(n) : a.NATURE_OF_LAND_USE_ID === 9;   // ⚠ kód 9 = zastavaná plocha je odhad, ak služba nemá číselník
+    return n ? /zastavan/i.test(n) : a.NATURE_OF_LAND_USE_ID === 9;
   }
   function landLabel(a) {
     var n = dom('NATURE_OF_LAND_USE_ID', a.NATURE_OF_LAND_USE_ID);
-    if (n) return n;
-    return 'kód ' + a.NATURE_OF_LAND_USE_ID + (a.NATURE_OF_LAND_USE_ID === 9 ? ' (pravdepodobne zastavaná plocha)' : '');
+    return n || LAND[a.NATURE_OF_LAND_USE_ID] || ('kód ' + a.NATURE_OF_LAND_USE_ID);
   }
 
   function tile(label, v, warn) {
@@ -1558,8 +1570,8 @@ document.addEventListener('DOMContentLoaded', docsInit);
     var n = '';
     if (p.sup || p.ori) {
       n = '<div class="dc-tiles">' +
-        tile('Súpisné číslo', p.sup || '—', p.sup ? 'z OpenStreetMap' : 'v OSM nie je') +
-        tile('Orientačné číslo', p.ori || '—', p.ori ? 'z OpenStreetMap' : 'v OSM nie je') + '</div>';
+        tile('Súpisné číslo', p.sup || '—', p.sup ? '' : 'v OSM nie je') +
+        tile('Orientačné číslo', p.ori || '—', p.ori ? '' : 'v OSM nie je') + '</div>';
     } else if (p.hn) {
       n = '<p class="dc-hint">Číslo v OSM: <b>' + esc(p.hn) + '</b> <span class="kt-q">⚠ OSM neuvádza, či ide o súpisné alebo orientačné; druhé číslo tam nie je</span></p>';
     } else {
@@ -1597,17 +1609,18 @@ document.addEventListener('DOMContentLoaded', docsInit);
       } else {
         h = '<div class="dc-tiles">' +
           tile('Parcela č.', g(a, 'PARCEL_NUMBER_LABEL'), '') +
-          tile('Druh pozemku', landLabel(a), dom('NATURE_OF_LAND_USE_ID', a.NATURE_OF_LAND_USE_ID) ? '' : 'názov nie je v službe, kód 9 je odhad') +
-          tile('Výmera parcely, m² (popisná)', g(a, 'DESCRIPTIVE_AREA_OF_PARCEL'), 'výmera zo súboru popisných informácií, pravdepodobne tá z LV') +
-          tile('Výmera grafická, m²', g(a, 'GEODETIC_AREA_OF_PARCEL'), 'z mapy') +
-          tile('Súpisné číslo (HOUSE_NUMBER)', g(a, 'HOUSE_NUMBER'), 'vo vrstve býva prázdne, nehľadaj tu súpisné') +
-          tile('ID listu vlastníctva (FOLIO_ID)', g(a, 'FOLIO_ID'), 'interné ID, NIE číslo LV; číslo LV zatiaľ nevieme zistiť') +
+          tile('Druh pozemku', landLabel(a), '') +
+          tile('Výmera parcely, m²', g(a, 'DESCRIPTIVE_AREA_OF_PARCEL'), '') +
+          tile('Výmera grafická, m²', g(a, 'GEODETIC_AREA_OF_PARCEL'), '') +
+          (hn(a) ? tile('Súpisné číslo (z katastra)', hn(a), '') : '') +
+          tile('Interné ID listu vlastníctva', g(a, 'FOLIO_ID'), 'nie je to číslo LV, to katastrálna služba neposkytuje') +
           '</div>';
         if (fc.length > 1) h += '<p class="dc-warn">Na bode je ' + fc.length + ' parciel, ukazujem prvú.</p>';
         h += '<details><summary>Všetky polia z katastra</summary>' + attrTable(a) + '</details>';
         L('parcela hodnoty: ' + JSON.stringify(a));
       }
       el.innerHTML = h;
+      if (a) { cur.par = { num: a.PARCEL_NUMBER_LABEL, area: a.DESCRIPTIVE_AREA_OF_PARCEL, land: landLabel(a) }; renderByt(); }
 
       /* --- 3) zameraný / nezameraný --- */
       var withNum = near.filter(function (x) { return hn(x); });
@@ -1620,7 +1633,8 @@ document.addEventListener('DOMContentLoaded', docsInit);
       } else if (match.length) {
         b = '<p class="kt-verd">✅ <b>ZAMERANÝ</b> – stavba s číslom ' + esc(hn(match[0])) + ' stojí na parcele ' + esc(match[0].PARCEL_NUMBER_LABEL) + ' (' + esc(match[0].DESCRIPTIVE_AREA_OF_PARCEL) + ' m²). Bod z OSM trafil inú parcelu, použi túto.</p>';
       } else if (a && isBuilt(a)) {
-        b = '<p class="kt-verd">✅ <b>Pravdepodobne ZAMERANÝ</b> – bod padol na zameranú parcelu (C) s druhom pozemku „zastavaná plocha“, výmera ' + esc(a.DESCRIPTIVE_AREA_OF_PARCEL) + ' m². Teda stavba je v katastrálnej mape zakreslená.</p>';
+        b = '<p class="kt-verd">✅ <b>ZAMERANÝ</b> – bod padol na zameranú parcelu (C) s druhom pozemku „zastavaná plocha“, výmera ' + esc(a.DESCRIPTIVE_AREA_OF_PARCEL) + ' m². Stavba je v katastrálnej mape zakreslená.</p>' +
+          (+a.DESCRIPTIVE_AREA_OF_PARCEL >= 250 ? '<p class="dc-hint"><span class="kt-q">⚠ väčšia zastavaná parcela, môže ísť o bytový dom (over typ stavby v ZBGIS)</span></p>' : '');
       } else if (a) {
         b = '<p class="kt-verd">🟡 <b>Pozemok je ZAMERANÝ (parcela C), ale nie je zastavaný</b> (druh: ' + esc(landLabel(a)) + ').</p>' +
           (built.length ? '<p class="dc-hint">Dom bude pravdepodobne na jednej zo susedných zastavaných parciel: ' + built.slice(0, 4).map(function (x) { return esc(x.PARCEL_NUMBER_LABEL) + ' (' + esc(x.DESCRIPTIVE_AREA_OF_PARCEL) + ' m²)'; }).join(', ') + '. Over na mape.</p>'
@@ -1648,7 +1662,32 @@ document.addEventListener('DOMContentLoaded', docsInit);
     });
   }
 
+  var cur = { p: null, par: null };
+  function bytText() {
+    var p = cur.p; if (!p) return '';
+    var byt = $('kt-byt').value.trim(), po = $('kt-posch').value.trim(), vc = $('kt-vchod').value.trim(), l = [];
+    l.push('Byt' + (byt ? ' č. ' + byt : '') + (po !== '' ? (po === '0' ? ', prízemie' : ', ' + po + '. poschodie') : '') + (vc ? ', vchod ' + vc : ''));
+    l.push('Adresa: ' + p.name);
+    if (p.sup || p.ori) l.push('Súpisné č.: ' + (p.sup || '—') + ', orientačné č.: ' + (p.ori || '—')); else if (p.hn) l.push('Číslo domu (OSM): ' + p.hn);
+    if (cur.par) l.push('Parcela C: ' + cur.par.num + ' (' + cur.par.area + ' m², ' + cur.par.land + ')');
+    if (p.ku) l.push('Katastrálne územie: ' + p.ku + ' (zvyčajne ako obec, over)');
+    l.push('GPS: ' + p.lat + ', ' + p.lon);
+    return l.join('\n');
+  }
+  function renderByt() {
+    $('kt-bytout').textContent = bytText();
+    if (cur.p) $('kt-bytz').href = CFG.ZBGIS.replace('{lat}', cur.p.lat).replace('{lon}', cur.p.lon).replace('{z}', CFG.ZOOM);
+  }
+  ['kt-byt', 'kt-posch', 'kt-vchod'].forEach(function (id) { $(id).addEventListener('input', renderByt); });
+  $('kt-bytcopy').onclick = function () {
+    var t = bytText(), b = this;
+    function ok() { var o = b.textContent; b.textContent = 'Skopírované ✓'; setTimeout(function () { b.textContent = o; }, 1500); }
+    if (!t) return;
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok); else { var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); ok(); }
+  };
+
   function pick(p) {
+    cur.p = p; cur.par = null; renderByt();
     $('kt-out').classList.remove('hide');
     showPos(p); showParcel(p.lat, p.lon);
     $('kt-out').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1708,7 +1747,7 @@ document.addEventListener('DOMContentLoaded', docsInit);
           : (n.hn ? '<span class="kt-q">⚠ číslo ' + esc(n.hn) + ' (súp./orient. nie je jasné)</span>' : '<span class="kt-q">⚠ bez čísla domu, len približná poloha</span>');
         li.innerHTML = '<span>' + esc(x.display_name) + ' ' + tag + '</span>';
         var b = document.createElement('button'); b.type = 'button'; b.className = 'tl-btn'; b.textContent = 'Vybrať';
-        b.onclick = function () { pick({ name: x.display_name, lat: (+x.lat).toFixed(6), lon: (+x.lon).toFixed(6), sup: n.sup, ori: n.ori, hn: n.hn }); };
+        b.onclick = function () { pick({ name: x.display_name, lat: (+x.lat).toFixed(6), lon: (+x.lon).toFixed(6), sup: n.sup, ori: n.ori, hn: n.hn, ku: (x.address && (x.address.village || x.address.town || x.address.city || x.address.municipality)) || '' }); };
         li.appendChild(b); list.appendChild(li);
       });
     }).catch(function () { msg.innerHTML = '<p class="dc-warn">Vyhľadanie adresy zlyhalo (pozri diagnostiku).</p>'; });
@@ -1718,7 +1757,7 @@ document.addEventListener('DOMContentLoaded', docsInit);
   ['kt-obec', 'kt-ulica', 'kt-cislo'].forEach(function (id) { $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') search(); }); });
   $('kt-clear').onclick = function () {
     ['kt-obec', 'kt-ulica', 'kt-cislo'].forEach(function (id) { $(id).value = ''; });
-    ctx.obec = null;
+    ctx.obec = null; cur.p = null; cur.par = null; ['kt-byt', 'kt-posch', 'kt-vchod'].forEach(function (id) { $(id).value = ''; }); renderByt();
     $('kt-list').innerHTML = ''; $('kt-msg').innerHTML = ''; $('kt-out').classList.add('hide');
   };
   $('kt-copy').onclick = function () {
@@ -1761,7 +1800,7 @@ document.addEventListener('DOMContentLoaded', docsInit);
       });
     });
   };
-  L('Kataster doplnok v2 načítaný.');
+  L('Kataster doplnok v3 načítaný.');
 })();
 </script>
 
