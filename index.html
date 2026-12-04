@@ -1268,11 +1268,18 @@ document.addEventListener('DOMContentLoaded', docsInit);
     ZBGIS: 'https://zbgis.skgeodesy.sk/mapka/sk/kataster?pos={lat},{lon},{z}',
     ZOOM: 19,
     // ⚠ NEOVERENÉ: adresa katastrálneho portálu (vyhľadanie bytu podľa čísla bytu + captcha)
-    PORTAL: 'https://www.katasterportal.sk/',
+    PORTAL: 'https://kataster.skgeodesy.sk/Eportal/',
     // ⚠ NEOVERENÉ: ArcGIS REST vrstvy ÚGKN. Ak niečo nejde, tlačidlo „Zistiť vrstvy“ ukáže skutočné názvy.
     LAYERS: {
-      parcel: 'https://kataster.skgeodesy.sk/eskn/rest/services/VRM/parcels_c/MapServer/0',
-      building: 'https://kataster.skgeodesy.sk/eskn/rest/services/VRM/buildings/MapServer/0'
+      // parcels_c_view je podľa verejného skriptu s touto službou pravdepodobný názov, ostatné sú záložné
+      parcel: [
+        'https://kataster.skgeodesy.sk/eskn/rest/services/VRM/parcels_c_view/MapServer/0',
+        'https://kataster.skgeodesy.sk/eskn/rest/services/VRM/parcels_c/MapServer/0'
+      ],
+      building: [
+        'https://kataster.skgeodesy.sk/eskn/rest/services/VRM/buildings_view/MapServer/0',
+        'https://kataster.skgeodesy.sk/eskn/rest/services/VRM/buildings/MapServer/0'
+      ]
     },
     // ⚠ NEOVERENÉ: zoznamy služieb na zistenie správnych názvov vrstiev
     DISCOVER: [
@@ -1339,7 +1346,7 @@ document.addEventListener('DOMContentLoaded', docsInit);
       '<div class="calc-box dc dc-wide kt-sec"><p class="grp">3) Stavba: zameraná / nezameraná <span class="kt-q">⚠ neoverené, treba otestovať</span></p><div id="kt-bld"></div></div>' +
       '<div class="calc-box dc dc-wide kt-sec"><p class="grp">4) Byt (poschodie, číslo bytu)</p>' +
         '<p class="dc-hint">Katastrálny portál vie vyhľadať byt podľa <b>čísla bytu</b> v bytovom dome (poschodie, vchod, výmera, LV). Chráni to bezpečnostný kód, takže to musí urobiť operátor ručne. Vyhľadávanie podľa mena sem nepridávam (osobné údaje klientov).</p>' +
-        '<a class="btn" href="' + esc(CFG.PORTAL) + '" target="_blank" rel="noopener">Otvoriť katastrálny portál</a> <span class="kt-q">⚠ over, že odkaz vedie na správnu stránku</span>' +
+        '<a class="btn" href="' + esc(CFG.PORTAL) + '" target="_blank" rel="noopener">Otvoriť katastrálny portál</a> <span class="kt-q">⚠ over, že odkaz otvorí katastrálny portál</span>' +
       '</div>' +
     '</div>' +
 
@@ -1374,13 +1381,21 @@ document.addEventListener('DOMContentLoaded', docsInit);
     Object.keys(a).forEach(function (k) { r += '<tr><td>' + esc(k) + '</td><td>' + esc(a[k]) + '</td></tr>'; });
     return r + '</table>';
   }
-  function queryPoint(base, lat, lon, label) {
+  function queryOne(base, lat, lon, label) {
     var u = base + '/query?f=json&where=&geometry=' + encodeURIComponent(lon + ',' + lat) +
       '&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=*&returnGeometry=false';
     return getJSON(u, label).then(function (j) {
       if (j.error) throw new Error('ArcGIS: ' + (j.error.message || JSON.stringify(j.error)));
       return j.features || [];
     });
+  }
+  function queryPoint(bases, lat, lon, label) {
+    var i = 0, lastErr;
+    function next() {
+      if (i >= bases.length) return Promise.reject(lastErr || new Error('žiadna vrstva'));
+      return queryOne(bases[i++], lat, lon, label).catch(function (e) { lastErr = e; return next(); });
+    }
+    return next();
   }
 
   function showPos(p) {
