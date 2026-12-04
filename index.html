@@ -1287,6 +1287,9 @@ document.addEventListener('DOMContentLoaded', docsInit);
       'https://kataster.skgeodesy.sk/eskn/rest/services/VRM?f=json',
       'https://zbgis.skgeodesy.sk/mkzbgis/rest/services?f=json'
     ],
+    // Sem vlož adresu Cloudflare Workera (súbor kataster-worker.js), napr. 'https://kataster-proxy.TVOJE-MENO.workers.dev'
+    // Prázdne = priame volanie (kvôli CORS nepôjde)
+    PROXY: 'https://rough-fog-2771.oliverjula237.workers.dev',
     GEOCODER: 'https://nominatim.openstreetmap.org/search'
   };
 
@@ -1295,10 +1298,13 @@ document.addEventListener('DOMContentLoaded', docsInit);
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
+  function px(url) {
+    return (CFG.PROXY && /^https:\/\/(kataster|zbgis)\.skgeodesy\.sk\//.test(url)) ? CFG.PROXY + '?u=' + encodeURIComponent(url) : url;
+  }
   function getJSON(url, label) {
     L('→ ' + label + ': ' + url);
     var timeout = new Promise(function (_, rej) { setTimeout(function () { rej(new Error('časový limit 15 s')); }, 15000); });
-    var req = fetch(url).then(function (r) {
+    var req = fetch(px(url)).then(function (r) {
       L('← ' + label + ': HTTP ' + r.status);
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
@@ -1501,6 +1507,7 @@ document.addEventListener('DOMContentLoaded', docsInit);
       ['Nominatim', 'https://nominatim.openstreetmap.org/search?format=json&q=Bratislava'],
       ['ÚGKN kataster', 'https://kataster.skgeodesy.sk/eskn/rest/services?f=json'],
       ['ZBGIS', 'https://zbgis.skgeodesy.sk/mkzbgis/rest/services?f=json'],
+      ['PROXY -> ÚGKN', px('https://kataster.skgeodesy.sk/eskn/rest/services?f=json')],
       ['kontrola internetu (jsdelivr)', 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/package.json']
     ];
     tests.forEach(function (t) {
