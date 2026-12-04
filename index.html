@@ -1333,7 +1333,7 @@ document.addEventListener('DOMContentLoaded', docsInit);
     '.kt-attr tr.kt-b td{background:var(--pink-soft)}' +
     '.kt-verd{font-size:16px;margin:4px 0 8px}' +
     '.kt-w{position:relative}' +
-    '.kt-row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}@media(max-width:560px){.kt-row3{grid-template-columns:1fr}}' +
+    '.kt-row3{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}' +
     '.kt-pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:10px 0}' +
     '.kt-sug{list-style:none;margin:2px 0 0;padding:4px;position:absolute;left:0;right:0;top:100%;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(30,20,40,.18);max-height:280px;overflow:auto}' +
     '.kt-sug li{padding:8px 10px;border-radius:8px;cursor:pointer;font-size:14px}' +
@@ -1364,19 +1364,20 @@ document.addEventListener('DOMContentLoaded', docsInit);
       '<div class="calc-box dc dc-wide kt-sec"><p class="grp">1) Poloha a čísla domu <span class="kt-ok">✓ istý odkaz</span></p><div id="kt-pos"></div></div>' +
       '<div class="calc-box dc dc-wide kt-sec"><p class="grp">2) Parcela, výmera <span class="kt-ok">✓ z katastra</span></p><div id="kt-parcel"></div></div>' +
       '<div class="calc-box dc dc-wide kt-sec"><p class="grp">3) Zameraný / nezameraný <span class="kt-ok">✓ z mapy katastra</span></p><div id="kt-bld"></div></div>' +
-      '<div class="calc-box dc dc-wide kt-sec"><p class="grp">4) Byt (číslo bytu, poschodie, vchod)</p>' +
-        '<p class="dc-hint">Zadaj, čo ti povie klient. Appka z nájdenej adresy poskladá údaje na hľadanie bytu v katastrálnom portáli a na poznámku do systému.</p>' +
+      '<div class="calc-box dc dc-wide kt-sec"><details id="kt-bytbox"><summary class="grp" style="cursor:pointer">4) Byt v bytovom dome <small>(pri rodinnom dome nechaj všetko prázdne)</small></summary>' +
+        '<p class="dc-hint">Najprv vyhľadaj adresu hore. Meno a vchod použiješ na nájdenie bytu v ZBGIS / katastrálnom portáli, potom sem dopíšeš číslo bytu a poschodie, ktoré tam nájdeš. Appka z toho poskladá údaje na poznámku.</p>' +
         '<div class="kt-row3">' +
-          '<div class="calc-field"><label for="kt-byt">Číslo bytu</label><input id="kt-byt" type="text" placeholder="napr. 12" autocomplete="off" data-notr></div>' +
-          '<div class="calc-field"><label for="kt-posch">Poschodie <small>(0 = prízemie)</small></label><input id="kt-posch" type="text" placeholder="napr. 3" autocomplete="off" data-notr></div>' +
+          '<div class="calc-field"><label for="kt-meno">Meno majiteľa <small>(voliteľné)</small></label><input id="kt-meno" type="text" placeholder="meno a priezvisko" autocomplete="off" data-notr></div>' +
           '<div class="calc-field"><label for="kt-vchod">Vchod</label><input id="kt-vchod" type="text" placeholder="napr. 14 alebo A" autocomplete="off" data-notr></div>' +
+          '<div class="calc-field"><label for="kt-byt">Číslo bytu <small>(z portálu)</small></label><input id="kt-byt" type="text" placeholder="napr. 12" autocomplete="off" data-notr></div>' +
+          '<div class="calc-field"><label for="kt-posch">Poschodie <small>(0 = prízemie)</small></label><input id="kt-posch" type="text" placeholder="napr. 3" autocomplete="off" data-notr></div>' +
         '</div>' +
         '<pre id="kt-bytout" class="kt-pre"></pre>' +
         '<button type="button" class="btn" id="kt-bytcopy">📋 Kopírovať údaje</button> ' +
         '<a class="tl-btn" id="kt-bytz" href="#" target="_blank" rel="noopener">Otvoriť ZBGIS na tejto polohe</a> ' +
         '<a class="tl-btn" href="' + esc(CFG.PORTAL) + '" target="_blank" rel="noopener">Katastrálny portál</a> <span class="kt-q">⚠ odkaz na portál je neoverený</span>' +
-        '<p class="dc-small">Údaje o samotnom byte (poschodie, výmera, LV) ukáže len katastrálny portál. V otvorených vrstvách ÚGKN, ktoré diagnostika našla, byty nie sú (len parcely C/E). Ak portál pýta bezpečnostný kód, musí ho opísať operátor ručne, nič z toho appka neobchádza. Vyhľadávanie podľa mena sem nepridávam (osobné údaje klientov).</p>' +
-      '</div>' +
+        '<p class="dc-small">Číslo bytu a poschodie appka sama nenájde: v otvorených vrstvách ÚGKN, ktoré diagnostika ukázala, sú len parcely C/E, byty a vlastníci tam nie sú. Hľadanie bytu podľa adresy a mena ide cez ZBGIS / katastrálny portál a pri ňom môže byť bezpečnostný kód, ktorý appka neobchádza. Meno ostáva len v tejto stránke, nikam sa neposiela a po „Vymazať“ zmizne.</p>' +
+      '</details></div>' +
     '</div>' +
 
     '<div class="calc-box dc dc-wide kt-sec">' +
@@ -1665,8 +1666,13 @@ document.addEventListener('DOMContentLoaded', docsInit);
   var cur = { p: null, par: null };
   function bytText() {
     var p = cur.p; if (!p) return '';
-    var byt = $('kt-byt').value.trim(), po = $('kt-posch').value.trim(), vc = $('kt-vchod').value.trim(), l = [];
-    l.push('Byt' + (byt ? ' č. ' + byt : '') + (po !== '' ? (po === '0' ? ', prízemie' : ', ' + po + '. poschodie') : '') + (vc ? ', vchod ' + vc : ''));
+    var byt = $('kt-byt').value.trim(), po = $('kt-posch').value.trim(), vc = $('kt-vchod').value.trim(), me = $('kt-meno').value.trim(), l = [];
+    if (byt || po || vc || me) {
+      l.push('Byt' + (byt ? ' č. ' + byt : '') + (po !== '' ? (po === '0' ? ', prízemie' : ', ' + po + '. poschodie') : '') + (vc ? ', vchod ' + vc : ''));
+      if (me) l.push('Majiteľ: ' + me);
+    } else {
+      l.push('Rodinný dom / pozemok (bez bytu)');
+    }
     l.push('Adresa: ' + p.name);
     if (p.sup || p.ori) l.push('Súpisné č.: ' + (p.sup || '—') + ', orientačné č.: ' + (p.ori || '—')); else if (p.hn) l.push('Číslo domu (OSM): ' + p.hn);
     if (cur.par) l.push('Parcela C: ' + cur.par.num + ' (' + cur.par.area + ' m², ' + cur.par.land + ')');
@@ -1678,7 +1684,7 @@ document.addEventListener('DOMContentLoaded', docsInit);
     $('kt-bytout').textContent = bytText();
     if (cur.p) $('kt-bytz').href = CFG.ZBGIS.replace('{lat}', cur.p.lat).replace('{lon}', cur.p.lon).replace('{z}', CFG.ZOOM);
   }
-  ['kt-byt', 'kt-posch', 'kt-vchod'].forEach(function (id) { $(id).addEventListener('input', renderByt); });
+  ['kt-meno', 'kt-byt', 'kt-posch', 'kt-vchod'].forEach(function (id) { $(id).addEventListener('input', renderByt); });
   $('kt-bytcopy').onclick = function () {
     var t = bytText(), b = this;
     function ok() { var o = b.textContent; b.textContent = 'Skopírované ✓'; setTimeout(function () { b.textContent = o; }, 1500); }
@@ -1757,7 +1763,7 @@ document.addEventListener('DOMContentLoaded', docsInit);
   ['kt-obec', 'kt-ulica', 'kt-cislo'].forEach(function (id) { $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') search(); }); });
   $('kt-clear').onclick = function () {
     ['kt-obec', 'kt-ulica', 'kt-cislo'].forEach(function (id) { $(id).value = ''; });
-    ctx.obec = null; cur.p = null; cur.par = null; ['kt-byt', 'kt-posch', 'kt-vchod'].forEach(function (id) { $(id).value = ''; }); renderByt();
+    ctx.obec = null; cur.p = null; cur.par = null; ['kt-meno', 'kt-byt', 'kt-posch', 'kt-vchod'].forEach(function (id) { $(id).value = ''; }); renderByt();
     $('kt-list').innerHTML = ''; $('kt-msg').innerHTML = ''; $('kt-out').classList.add('hide');
   };
   $('kt-copy').onclick = function () {
@@ -1800,7 +1806,7 @@ document.addEventListener('DOMContentLoaded', docsInit);
       });
     });
   };
-  L('Kataster doplnok v3 načítaný.');
+  L('Kataster doplnok v4 načítaný.');
 })();
 </script>
 
